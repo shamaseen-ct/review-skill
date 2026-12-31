@@ -292,11 +292,32 @@ nothing_changed() {
   assert_eq "$OUT" "EMPTY"
 }
 
+# A sandbox can give Claude a shell that can't write anywhere.
+read_only_shell() {
+  [ "$(id -u)" -ne 0 ] || { echo "skipped read_only_shell: running as root"; return; }
+  new_repo
+  git switch -q -c feature
+  lines 5 > "new file.txt"
+  lines 3 > yarn.lock
+  chmod -R a-w .
+  OUT=$(TMPDIR=/no/such/folder "$TEST_SH" "$SKILL/scripts/change.sh" main 2>&1)
+  CODE=$?
+  NOTES=$(TMPDIR=/no/such/folder "$TEST_SH" "$SKILL/scripts/change.sh" --init-notes 2>&1)
+  NOTES_CODE=$?
+  chmod -R u+w .
+  assert_eq "$CODE" 0
+  assert_has "$OUT" "ADDED 5"
+  assert_has "$OUT" "$(printf '5\t0\tNEW\tnew file.txt')"
+  assert_has "$OUT" "$(printf '0\t0\tSKIP\tyarn.lock')"
+  assert_eq "$NOTES_CODE" 1
+  assert_eq "$NOTES" "ERROR Couldn't write to .senior-review."
+}
+
 for test in branch_diff includes_uncommitted_and_new ignores_placeholders skips_generated \
   ignore_argument rename binary_and_deleted default_branch_master remote_default_branch \
   pull_request_target pull_request_number pr_without_gh no_base_found no_shared_history \
   merge_conflict outside_git base_argument notes_name_unique notes_none_on_default \
-  notes_none_when_detached init_notes_ignored nothing_changed; do
+  notes_none_when_detached init_notes_ignored nothing_changed read_only_shell; do
   t $test
 done
 finish

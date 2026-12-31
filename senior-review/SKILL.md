@@ -197,6 +197,7 @@ unrelated-workflows: Customer page redesign = skip
 - `Table` is `Main`, `Out of scope` or `Wrong`. `Code` is the exact line from the file.
 - `unrelated-workflows` holds the user's answer for each one: `skip` or `review`. Write `none` if there were none.
 - If the user overrules a verdict later in the conversation, change that row.
+- If the script can't write, the shell may be read-only. Use the Write tool to create `.senior-review/.gitignore` with the single line `*`, then write the notes. If that fails too, add `notes for the next round (couldn't be saved)` to the `Skipped` line.
 
 ## 8. Show the result
 

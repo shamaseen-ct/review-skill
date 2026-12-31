@@ -4,7 +4,8 @@
 #   change.sh [--ignore <path>]... [<base-branch> | <pull-request-number>]
 #   change.sh --init-notes
 #
-# Never switches branches and never edits project files.
+# Never switches branches and never edits project files. Writes nothing at all
+# without --init-notes, so it also works in a sandbox with a read-only shell.
 
 NOTES_DIR=.senior-review
 
@@ -57,17 +58,23 @@ branch_notes() {
 # Status and size of every tracked file that changed. Both git commands list
 # the files in the same order, so their lines can be joined.
 tracked_changes() {
-  # shellcheck disable=SC2086
-  quiet_git diff -M --numstat $range > "$tmp/sizes"
-  # shellcheck disable=SC2086
-  quiet_git diff -M --name-status $range > "$tmp/statuses"
-  paste "$tmp/sizes" "$tmp/statuses" | awk -F '\t' -v OFS='\t' '{
-    added = $1 == "-" ? 0 : $1
-    removed = $2 == "-" ? 0 : $2
-    renamed = $4 ~ /^[RC]/
-    path = renamed ? $6 : $5
-    print added, removed, substr($4, 1, 1), path, renamed ? $5 " -> " $6 : path
-  }'
+  {
+    # shellcheck disable=SC2086
+    quiet_git diff -M --numstat $range
+    echo --
+    # shellcheck disable=SC2086
+    quiet_git diff -M --name-status $range
+  } | awk -F '\t' -v OFS='\t' '
+    $0 == "--" { joining = 1; next }
+    !joining { sizes[++files] = $1 FS $2; next }
+    {
+      split(sizes[++file], size, FS)
+      added = size[1] == "-" ? 0 : size[1]
+      removed = size[2] == "-" ? 0 : size[2]
+      renamed = $1 ~ /^[RC]/
+      path = renamed ? $3 : $2
+      print added, removed, substr($1, 1, 1), path, renamed ? $2 " -> " $3 : path
+    }'
 }
 
 # New files git doesn't track yet. Empty files and special files are left out:
@@ -82,16 +89,16 @@ untracked_changes() {
   done
 }
 
-# Marks files nobody reviews line by line, and drops the plain path column.
+# mark_skipped <changes>: marks files nobody reviews line by line, and drops the
+# plain path column.
 mark_skipped() {
-  cut -f4 "$tmp/all" | quiet_git check-attr --stdin linguist-generated |
-    sed -n -e 's/: linguist-generated: set$//p' -e 's/: linguist-generated: true$//p' \
-      > "$tmp/generated"
-  IGNORED=$ignored awk -F '\t' -v OFS='\t' -v generated="$tmp/generated" '
-    BEGIN {
-      while ((getline line < generated) > 0) skip[line] = 1
-      count = split(ENVIRON["IGNORED"], ignored, "\n")
-    }
+  {
+    printf '%s\n' "$1" | cut -f4 | quiet_git check-attr --stdin linguist-generated |
+      sed -n -e 's/: linguist-generated: set$//p' -e 's/: linguist-generated: true$//p'
+    echo --
+    printf '%s\n' "$1"
+  } | IGNORED=$ignored awk -F '\t' -v OFS='\t' '
+    BEGIN { count = split(ENVIRON["IGNORED"], ignored, "\n") }
     function skipped(path, i, name) {
       if (path in skip) return 1
       for (i = 1; i <= count; i++) {
@@ -104,10 +111,12 @@ mark_skipped() {
       if (name ~ /\.lock$/ || name ~ /\.min\.[^.]+$/ || name ~ /\.map$/) return 1
       return name ~ /^(package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|go\.sum|bun\.lockb)$/
     }
+    $0 == "--" { listing = 1; next }
+    !listing { skip[$0] = 1; next }
     {
       if (skipped($4)) print 0, 0, "SKIP", $5
       else print $1, $2, $3, $5
-    }' "$tmp/all"
+    }'
 }
 
 main() {
@@ -138,8 +147,8 @@ main() {
   default=$(default_branch)
 
   if [ -n "$init_notes" ]; then
-    mkdir -p "$NOTES_DIR" || die "Couldn't create $NOTES_DIR."
-    echo '*' > "$NOTES_DIR/.gitignore"
+    { mkdir -p "$NOTES_DIR" && echo '*' > "$NOTES_DIR/.gitignore"; } 2>/dev/null ||
+      die "Couldn't write to $NOTES_DIR."
     printf 'NOTES %s\n' "$(branch_notes)"
     return
   fi
@@ -194,16 +203,15 @@ main() {
   merge_base=$(quiet_git rev-parse --short "$merge_base")
   range="$merge_base${head:+ $head}"
 
-  tmp=$(mktemp -d) || die "Couldn't create a temporary folder."
-  trap 'rm -rf "$tmp"' EXIT
-  trap 'exit 1' HUP INT TERM
-  tracked_changes > "$tmp/all"
-  [ -n "$head" ] || untracked_changes >> "$tmp/all"
-  if [ ! -s "$tmp/all" ]; then
+  all=$(
+    tracked_changes
+    [ -n "$head" ] || untracked_changes
+  )
+  if [ -z "$all" ]; then
     echo EMPTY
     return
   fi
-  mark_skipped > "$tmp/changes"
+  changes=$(mark_skipped "$all")
 
   printf 'BRANCH %s\n' "$branch"
   printf 'BASE %s\n' "$base"
@@ -212,12 +220,12 @@ main() {
   printf 'ROOT %s\n' "$root"
   printf 'NOTES %s\n' "$notes"
   printf 'DIFF git diff -M %s\n' "$range"
-  awk -F '\t' '$3 != "SKIP" { files++; added += $1; removed += $2 }
-    END { printf "FILES %d\nADDED %d\nREMOVED %d\n", files, added, removed }' "$tmp/changes"
+  printf '%s\n' "$changes" | awk -F '\t' '$3 != "SKIP" { files++; added += $1; removed += $2 }
+    END { printf "FILES %d\nADDED %d\nREMOVED %d\n", files, added, removed }'
   echo COMMITS
   quiet_git log --format=%s -n 50 "$merge_base..${head:-HEAD}"
   echo CHANGES
-  cat "$tmp/changes"
+  printf '%s\n' "$changes"
 }
 
 main "$@"
