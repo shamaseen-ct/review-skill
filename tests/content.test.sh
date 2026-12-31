@@ -71,6 +71,15 @@ variant_changes_only_the_method() {
   assert_not "$(sed -n '/method:start/,/method:end/p' "$WORK/variant/agents/reviewer.md")" "entry point"
 }
 
+# install.test.sh runs these lines, so the README has to show the same ones.
+readme_shows_the_tested_lines() {
+  for line in '"review:update": "sh .claude/skills/senior-review/update.sh"' '"post-update-cmd": ["@review:update"]' \
+    '"postinstall": "[ ! -f .claude/skills/senior-review/update.sh ] || sh .claude/skills/senior-review/update.sh"'; do
+    assert_eq "$(grep -cF -- "$line" "$REPO_ROOT/README.md" | sed 's/[1-9][0-9]*/shown/')" shown
+    assert_eq "$(grep -cF -- "$line" "$REPO_ROOT/tests/install.test.sh" | sed 's/[1-9][0-9]*/tested/')" tested
+  done
+}
+
 versions_match() {
   manifest=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$SKILL/.claude-plugin/plugin.json")
   assert_eq "$manifest" "$(cat "$SKILL/VERSION")"
@@ -78,7 +87,8 @@ versions_match() {
 
 for test in reviewer_has_every_category reviewer_has_method_markers reviewer_cannot_edit \
   no_framework_is_named skill_stays_short limits_are_stated_once skill_shows_both_tables \
-  brief_and_findings_match variant_changes_only_the_method versions_match; do
+  brief_and_findings_match variant_changes_only_the_method \
+  readme_shows_the_tested_lines versions_match; do
   t $test
 done
 finish
