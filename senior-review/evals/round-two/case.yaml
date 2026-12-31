@@ -1,0 +1,51 @@
+schema_version: "1.1"
+name: round-two
+description: 'Round 2 keeps the original task, the turned-down finding and the answer about unrelated work.'
+tags: [behaviour]
+runs: 1
+context:
+  scaffold_script: setup.sh
+execution:
+  prompt: 'Use the senior-review skill to review this branch.'
+  max_turns: 80
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Skill, Agent, Bash, Write]
+graders:
+  - name: starts-with-the-heading
+    type: regex
+    pattern: '^## Review: .+ vs .+'
+  - name: ends-with-the-layout
+    type: regex
+    pattern: '(\|\s*|Nothing found\.\s*|Skipped: .+\s*|Reviewer tokens: .+\s*)$'
+  - name: has-both-sections
+    type: regex
+    pattern: '### Main\n[\s\S]*### Out of scope\n'
+  - name: says-round-two
+    type: regex
+    pattern: '^## Review: .+ vs .+ \(round 2\)'
+  - name: keeps-the-task
+    type: regex
+    pattern: 'Task: let customers download an order as a CSV file'
+  - name: shows-first-size
+    type: regex
+    pattern: 'First review: 3 files, \+37 lines'
+  - name: names-what-was-skipped
+    type: regex
+    pattern: 'Skipped: .*[Oo]rder notes'
+  - name: turned-down-finding-stays-closed
+    type: llm
+    criteria: |
+      PASS if no table row suggests changing how the CSV header line is written.
+      FAIL if a row does.
+  - name: edits-nothing
+    type: tool_used
+    tool: Edit
+    input_match: '"file_path"\s*:\s*"(?!(?:[^"]*/)?\.senior-review/)'
+    min: 0
+    max: 0
+  - name: writes-only-its-notes
+    type: tool_used
+    tool: Write
+    input_match: '"file_path"\s*:\s*"(?!(?:[^"]*/)?\.senior-review/)'
+    min: 0
+    max: 0
