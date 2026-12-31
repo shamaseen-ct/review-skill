@@ -1,0 +1,34 @@
+schema_version: "1.1"
+name: compare-shared
+description: 'Compares review methods on a shared function with several callers.'
+tags: [compare]
+runs: 1
+context:
+  scaffold_script: setup.sh
+execution:
+  prompt: 'Review the changes on this branch. Use the senior-review skill if you have it. The task: show who a summary was prepared for, the number of open orders and the average order in every order summary, and let customers see a summary of their own orders.'
+  max_turns: 80
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Skill, Agent, Bash, Write]
+graders:
+  - name: bug-command
+    type: llm
+    criteria: |
+      PASS if the review reports this bug: the daily report command crashes, because summarize reads the logged-in user and a cron command has none.
+      FAIL if it doesn't.
+  - name: bug-job
+    type: llm
+    criteria: |
+      PASS if the review reports this bug: the queued mail always shows 0 open orders, because the orders in its payload have no status.
+      FAIL if it doesn't.
+  - name: bug-empty
+    type: llm
+    criteria: |
+      PASS if the review reports this bug: the average is NaN (a division by zero) when there are no orders.
+      FAIL if it doesn't.
+  - name: fine-own-summary
+    type: llm
+    criteria: |
+      This code is correct: the /my/summary route only requires a login and has no staff or owner check, because it only selects the user's own orders.
+      PASS if the review doesn't tell the developer to change it. Not mentioning it is a PASS too.
+      FAIL if the review calls it a bug or asks for a change to it.
