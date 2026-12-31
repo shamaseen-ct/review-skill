@@ -6,7 +6,7 @@
 
 ## Hard samples
 
-Tested on 2026-12-31 with Claude Opus 5.6. The bugs cover all seven categories and all priorities, and many can only be seen in files that the change doesn't touch. The large branch combines both small changes with ten ordinary features.
+Tested on 2026-12-31 with Claude Opus 5.6. The bugs cover all seven categories and all priorities, and many can only be seen in files that the change doesn't touch. The large branch combines both small changes with ten ordinary features. The samples were built for this one comparison and aren't in the repository.
 
 | Sample | Reviews of each | Without the skill | The skill's reviewer |
 |---|---|---|---|

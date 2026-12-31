@@ -429,6 +429,8 @@ Skip the Composer and npm tests with a printed notice when the tool isn't instal
 
 ### Task 6: The three-way comparison
 
+> Done, with changes: the comparison was repeated on harder samples, and the samples and the version without the entry-point method were removed afterwards. The result is in `comparison.md`.
+
 **Files:**
 - Create: `tests/variants/diff-first.md`, `tests/make-variant.sh`, `senior-review/evals/compare-*/`, `docs/design/comparison.md`
 

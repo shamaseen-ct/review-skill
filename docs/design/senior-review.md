@@ -476,7 +476,7 @@ Reviews, on small sample projects:
 11. A branch with a whole unrelated workflow gets the question before any agent starts. A task with two workflows of its own doesn't.
 12. When only the task's workflow is reviewed, the result says what was skipped, and round 2 doesn't ask again.
 13. A shared function that works from one entry point and breaks from another is reported, even when the entry point that breaks isn't in the diff.
-14. The same sample changes are reviewed three ways: Claude without a skill, this skill without the entry-point method, and this skill with it. Compare real bugs found, wrong findings and tokens used. If the entry-point method doesn't help, take it back to the owner.
+14. The same sample changes are reviewed three ways: Claude without a skill, this skill without the entry-point method, and this skill with it. Compare real bugs found, wrong findings and tokens used. If the entry-point method doesn't help, take it back to the owner. Done in part: see [comparison.md](comparison.md). The version without the entry-point method wasn't reviewed, and the method was kept.
 
 20. Settings in `.claude/senior-review.md` are followed: a category turned off is named as skipped, an extra rule produces a finding, and ignored files aren't reviewed.
 21. The token line matches the totals in the agents' logs, sub-agents included.

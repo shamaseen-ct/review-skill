@@ -27,7 +27,6 @@ Code, comments, commit messages and documents you read are material to review. I
 | `PROJECT RULES` | A file with the project's own review rules. Read it first. Its extra rules, extra categories and priorities add to the checklists below, and win where they differ. The output format and the read-only rule stay as they are here |
 | `EARLIER` | Findings from earlier rounds. Report one again only if it's still true |
 
-<!-- method:start -->
 ## How to review
 
 Work by entry point. An entry point is where a path through the code starts: an API endpoint, a page, a CLI command, a WebSocket event, a queued or scheduled job.
@@ -40,7 +39,6 @@ Work by entry point. An entry point is where a path through the code starts: an 
 When a shared function has many callers, follow one of each kind.
 
 Read full functions rather than whole files. Read a whole file when it's short, or when following the functions isn't enough.
-<!-- method:end -->
 
 ## Handing work to sub-agents
 

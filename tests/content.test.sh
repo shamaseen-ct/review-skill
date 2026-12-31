@@ -13,11 +13,6 @@ reviewer_has_every_category() {
   done
 }
 
-reviewer_has_method_markers() {
-  assert_eq "$(count "$REVIEWER" '<!-- method:start -->')" 1
-  assert_eq "$(count "$REVIEWER" '<!-- method:end -->')" 1
-}
-
 reviewer_cannot_edit() {
   tools=$(grep '^tools:' "$REVIEWER")
   assert_match "$tools" 'Read'
@@ -60,17 +55,6 @@ brief_and_findings_match() {
   done
 }
 
-# The comparison is only fair if nothing but the method differs.
-variant_changes_only_the_method() {
-  "$TEST_SH" "$REPO_ROOT/tests/make-variant.sh" "$WORK/variant" > /dev/null
-  assert_eq "$?" 0
-  assert_eq "$(diff -rq "$SKILL" "$WORK/variant" | grep -c '')" 1
-  outside='/method:start/,/method:end/d'
-  assert_eq "$(sed "$outside" "$WORK/variant/agents/reviewer.md")" "$(sed "$outside" "$REVIEWER")"
-  assert_has "$(cat "$WORK/variant/agents/reviewer.md")" "$(sed -n 3p "$REPO_ROOT/tests/variants/diff-first.md")"
-  assert_not "$(sed -n '/method:start/,/method:end/p' "$WORK/variant/agents/reviewer.md")" "entry point"
-}
-
 # install.test.sh runs these lines, so the README has to show the same ones.
 readme_shows_the_tested_lines() {
   for line in '"review:update": "sh .claude/skills/senior-review/update.sh"' '"post-update-cmd": ["@review:update"]' \
@@ -85,9 +69,9 @@ versions_match() {
   assert_eq "$manifest" "$(cat "$SKILL/VERSION")"
 }
 
-for test in reviewer_has_every_category reviewer_has_method_markers reviewer_cannot_edit \
+for test in reviewer_has_every_category reviewer_cannot_edit \
   no_framework_is_named skill_stays_short limits_are_stated_once skill_shows_both_tables \
-  brief_and_findings_match variant_changes_only_the_method \
+  brief_and_findings_match \
   readme_shows_the_tested_lines versions_match; do
   t $test
 done
