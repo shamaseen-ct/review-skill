@@ -43,7 +43,13 @@ Then commit `.claude/skills/senior-review/`. Everyone who pulls the project has 
 
 ## Use
 
-Start Claude Code in the project's root folder. The first time, it asks if you trust the folder; the skill loads after you accept.
+Start Claude Code in the project's root folder. The first time, it asks if you trust the folder; the skill loads after you accept. Then type this in the chat:
+
+```
+/senior-review
+```
+
+You can also say what to review:
 
 | Type | What it reviews |
 |---|---|
@@ -152,12 +158,29 @@ Rules that also matter when writing code belong in `CLAUDE.md`. The review follo
 - The installed version is in `.claude/skills/senior-review/VERSION`, not in `composer.lock` or `package-lock.json`.
 - On Windows, the scripts need Git Bash or WSL.
 
-## Work on this skill
+## For contributors: testing changes to the skill
+
+You only need this section if you're changing the skill itself. To review your code, see [Use](#use).
+
+Clone this repository and run these from its root folder.
+
+**1. Check the scripts and files.** This is free and takes a few seconds:
 
 ```sh
-sh tests/run.sh                    # the scripts and sample projects, free
-claude plugin eval ./senior-review --scaffold --allow-tools Bash Write Agent \
-  --ablation none --tag behaviour  # real reviews of the samples, uses tokens
+sh tests/run.sh
 ```
 
-The design is in [docs/design/senior-review.md](docs/design/senior-review.md). Released under the [MIT license](LICENSE).
+**2. Check how the skill behaves.** This starts real Claude sessions that review small sample projects with planted bugs, then grades the results. **It uses your tokens**, and stops when the cost reaches the limit you set:
+
+```sh
+claude plugin eval ./senior-review --scaffold --allow-tools Bash Write Agent \
+  --ablation none --tag behaviour --max-cost-usd 20 --no-publish
+```
+
+To try a single sample, replace `--tag behaviour` with `--case minor-bug`. The samples are in `senior-review/evals/`, and they aren't part of what gets installed in a project.
+
+The design is in [docs/design/senior-review.md](docs/design/senior-review.md).
+
+## License
+
+[MIT](LICENSE)
