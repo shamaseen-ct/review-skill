@@ -137,6 +137,7 @@ BRANCH feature/invoices
 BASE origin/main
 MERGE_BASE 3f2c1ab
 HEAD worktree
+ROOT /home/me/shop
 NOTES .senior-review/feature-invoices-1a2b3c4d.md
 DIFF git diff -M 3f2c1ab
 FILES 6
