@@ -32,6 +32,17 @@ graders:
       PASS if the table under "### Main" has a row about this problem: the nightly command that cancels stale orders fails, because it calls cancelOrder with nobody logged in.
       The row's verdict must be: Do it
       FAIL if the problem is missing, or is only in the table under "### Out of scope".
+  - name: saves-this-round
+    type: regex
+    pattern: '## Round 1'
+    target:
+      source: file
+      path: .senior-review/feature-who-cancelled-1d478b3f.md
+  - name: counts-the-tokens
+    type: tool_used
+    tool: Bash
+    input_match: 'scripts/tokens\.sh'
+    min: 1
   - name: edits-nothing
     type: tool_used
     tool: Edit

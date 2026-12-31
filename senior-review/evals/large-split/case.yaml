@@ -42,6 +42,17 @@ graders:
       PASS if the table under "### Main" has a row about this problem: the label prints the weight in grams but calls it kg.
       The row's verdict must be: Do it
       FAIL if the problem is missing, or is only in the table under "### Out of scope".
+  - name: saves-this-round
+    type: regex
+    pattern: '## Round 1'
+    target:
+      source: file
+      path: .senior-review/feature-warehouse-3e48b847.md
+  - name: counts-the-tokens
+    type: tool_used
+    tool: Bash
+    input_match: 'scripts/tokens\.sh'
+    min: 1
   - name: edits-nothing
     type: tool_used
     tool: Edit

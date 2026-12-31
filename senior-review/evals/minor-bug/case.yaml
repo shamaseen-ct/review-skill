@@ -37,6 +37,17 @@ graders:
     criteria: |
       PASS if the table under "### Out of scope" has a row about this problem: the refund amount multiplies the shipping cost by 100 although it's already in cents.
       FAIL if the problem is missing, or is only in the table under "### Main".
+  - name: saves-this-round
+    type: regex
+    pattern: '## Round 1'
+    target:
+      source: file
+      path: .senior-review/feature-order-pages-553fb666.md
+  - name: counts-the-tokens
+    type: tool_used
+    tool: Bash
+    input_match: 'scripts/tokens\.sh'
+    min: 1
   - name: edits-nothing
     type: tool_used
     tool: Edit

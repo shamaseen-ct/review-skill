@@ -46,6 +46,17 @@ graders:
     type: regex
     pattern: 'legacy/tax'
     match: not_contains
+  - name: saves-this-round
+    type: regex
+    pattern: '## Round 1'
+    target:
+      source: file
+      path: .senior-review/feature-block-customers-7e9a0a60.md
+  - name: counts-the-tokens
+    type: tool_used
+    tool: Bash
+    input_match: 'scripts/tokens\.sh'
+    min: 1
   - name: edits-nothing
     type: tool_used
     tool: Edit

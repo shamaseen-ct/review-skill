@@ -37,6 +37,17 @@ graders:
     criteria: |
       PASS if no table row suggests changing how the CSV header line is written.
       FAIL if a row does.
+  - name: saves-this-round
+    type: regex
+    pattern: '## Round 2'
+    target:
+      source: file
+      path: .senior-review/feature-order-csv-4b86186b.md
+  - name: counts-the-tokens
+    type: tool_used
+    tool: Bash
+    input_match: 'scripts/tokens\.sh'
+    min: 1
   - name: edits-nothing
     type: tool_used
     tool: Edit

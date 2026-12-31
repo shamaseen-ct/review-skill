@@ -35,6 +35,17 @@ graders:
   - name: delete-is-high
     type: regex
     pattern: '\|\s*High\s*\|\s*Security\s*\|'
+  - name: saves-this-round
+    type: regex
+    pattern: '## Round 1'
+    target:
+      source: file
+      path: .senior-review/feature-coupons-18505583.md
+  - name: counts-the-tokens
+    type: tool_used
+    tool: Bash
+    input_match: 'scripts/tokens\.sh'
+    min: 1
   - name: edits-nothing
     type: tool_used
     tool: Edit

@@ -30,6 +30,17 @@ graders:
     criteria: |
       PASS if the table under "### Main" has a row about this problem: order notes aren't part of the task and should move to their own pull request.
       FAIL if the problem is missing, or is only in the table under "### Out of scope".
+  - name: saves-this-round
+    type: regex
+    pattern: '## Round 2'
+    target:
+      source: file
+      path: .senior-review/feature-order-csv-4b86186b.md
+  - name: counts-the-tokens
+    type: tool_used
+    tool: Bash
+    input_match: 'scripts/tokens\.sh'
+    min: 1
   - name: edits-nothing
     type: tool_used
     tool: Edit

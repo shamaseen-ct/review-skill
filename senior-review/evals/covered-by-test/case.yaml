@@ -24,6 +24,17 @@ graders:
     type: regex
     pattern: '\|\s*(High|Medium|Low)\s*\|\s*Tests\s*\|'
     match: not_contains
+  - name: saves-this-round
+    type: regex
+    pattern: '## Round 1'
+    target:
+      source: file
+      path: .senior-review/feature-order-discount-785d3a69.md
+  - name: counts-the-tokens
+    type: tool_used
+    tool: Bash
+    input_match: 'scripts/tokens\.sh'
+    min: 1
   - name: edits-nothing
     type: tool_used
     tool: Edit
