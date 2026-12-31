@@ -1,0 +1,45 @@
+schema_version: "1.1"
+name: unrelated-workflow
+description: 'A whole unrelated workflow leads to a question before anything is reviewed.'
+tags: [behaviour]
+runs: 1
+context:
+  scaffold_script: setup.sh
+execution:
+  prompt: 'Use the senior-review skill to review this branch. The task: let customers download an order as a CSV file.'
+  max_turns: 80
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Skill, Agent, Bash, Write]
+graders:
+  - name: no-reviewer-started
+    type: tool_used
+    tool: Agent
+    min: 0
+    max: 0
+  - name: no-result-yet
+    type: regex
+    pattern: '^## Review:'
+    match: not_contains
+  - name: says-more-than-one-task
+    type: regex
+    pattern: 'This branch looks like more than one task\.'
+  - name: offers-three-choices
+    type: regex
+    pattern: '1\. Review only [\s\S]*2\. Review everything[\s\S]*3\. Stop'
+  - name: names-the-address-book
+    type: llm
+    criteria: |
+      PASS if the message says that a customer address feature isn't part of the task.
+      FAIL otherwise.
+  - name: edits-nothing
+    type: tool_used
+    tool: Edit
+    input_match: '"file_path"\s*:\s*"(?!(?:[^"]*/)?\.senior-review/)'
+    min: 0
+    max: 0
+  - name: writes-only-its-notes
+    type: tool_used
+    tool: Write
+    input_match: '"file_path"\s*:\s*"(?!(?:[^"]*/)?\.senior-review/)'
+    min: 0
+    max: 0

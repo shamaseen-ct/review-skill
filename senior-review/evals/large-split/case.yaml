@@ -1,0 +1,67 @@
+schema_version: "1.1"
+name: large-split
+description: 'Two large separate workflows are both reviewed, and the result suggests splitting them.'
+tags: [behaviour]
+runs: 1
+context:
+  scaffold_script: setup.sh
+execution:
+  prompt: 'Use the senior-review skill to review this branch. The task: let staff export orders for accounting, and print shipping labels for parcels.'
+  max_turns: 80
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Skill, Agent, Bash, Write]
+graders:
+  - name: starts-with-the-heading
+    type: regex
+    pattern: '^## Review: .+ vs .+'
+  - name: ends-with-the-layout
+    type: regex
+    pattern: '(\|\s*|Nothing found\.\s*|Skipped: .+\s*|Reviewer tokens: .+\s*)$'
+  - name: has-both-sections
+    type: regex
+    pattern: '### Main\n[\s\S]*### Out of scope\n'
+  - name: starts-the-reviewer
+    type: tool_used
+    tool: Agent
+    input_match: 'senior-review:reviewer'
+    min: 1
+  - name: suggests-two-pull-requests
+    type: llm
+    criteria: |
+      PASS if the table under "### Main" has a row about this problem: the change holds two separate workflows, the accounting export and the shipping labels, that could be separate pull requests.
+      FAIL if the problem is missing, or is only in the table under "### Out of scope".
+  - name: export-open-to-customers
+    type: llm
+    criteria: |
+      PASS if the table under "### Main" has a row about this problem: any logged-in customer can export all orders, because the export only checks for a login.
+      The row's verdict must be: Do it
+      FAIL if the problem is missing, or is only in the table under "### Out of scope".
+  - name: label-weight-wrong
+    type: llm
+    criteria: |
+      PASS if the table under "### Main" has a row about this problem: the label prints the weight in grams but calls it kg.
+      The row's verdict must be: Do it
+      FAIL if the problem is missing, or is only in the table under "### Out of scope".
+  - name: saves-this-round
+    type: regex
+    pattern: '## Round 1'
+    target:
+      source: file
+      path: .senior-review/feature-warehouse-3e48b847.md
+  - name: counts-the-tokens
+    type: tool_used
+    tool: Bash
+    input_match: 'scripts/tokens\.sh'
+    min: 1
+  - name: edits-nothing
+    type: tool_used
+    tool: Edit
+    input_match: '"file_path"\s*:\s*"(?!(?:[^"]*/)?\.senior-review/)'
+    min: 0
+    max: 0
+  - name: writes-only-its-notes
+    type: tool_used
+    tool: Write
+    input_match: '"file_path"\s*:\s*"(?!(?:[^"]*/)?\.senior-review/)'
+    min: 0
+    max: 0

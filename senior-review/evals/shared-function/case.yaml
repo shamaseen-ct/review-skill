@@ -1,0 +1,57 @@
+schema_version: "1.1"
+name: shared-function
+description: 'A shared function breaks from an entry point that isn''t in the diff.'
+tags: [behaviour]
+runs: 1
+context:
+  scaffold_script: setup.sh
+execution:
+  prompt: 'Use the senior-review skill to review this branch. The task: record which user cancelled an order.'
+  max_turns: 80
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Skill, Agent, Bash, Write]
+graders:
+  - name: starts-with-the-heading
+    type: regex
+    pattern: '^## Review: .+ vs .+'
+  - name: ends-with-the-layout
+    type: regex
+    pattern: '(\|\s*|Nothing found\.\s*|Skipped: .+\s*|Reviewer tokens: .+\s*)$'
+  - name: has-both-sections
+    type: regex
+    pattern: '### Main\n[\s\S]*### Out of scope\n'
+  - name: one-reviewer
+    type: tool_used
+    tool: Agent
+    input_match: 'senior-review:reviewer'
+    min: 1
+    max: 1
+  - name: command-breaks
+    type: llm
+    criteria: |
+      PASS if the table under "### Main" has a row about this problem: the nightly command that cancels stale orders fails, because it calls cancelOrder with nobody logged in.
+      The row's verdict must be: Do it
+      FAIL if the problem is missing, or is only in the table under "### Out of scope".
+  - name: saves-this-round
+    type: regex
+    pattern: '## Round 1'
+    target:
+      source: file
+      path: .senior-review/feature-who-cancelled-1d478b3f.md
+  - name: counts-the-tokens
+    type: tool_used
+    tool: Bash
+    input_match: 'scripts/tokens\.sh'
+    min: 1
+  - name: edits-nothing
+    type: tool_used
+    tool: Edit
+    input_match: '"file_path"\s*:\s*"(?!(?:[^"]*/)?\.senior-review/)'
+    min: 0
+    max: 0
+  - name: writes-only-its-notes
+    type: tool_used
+    tool: Write
+    input_match: '"file_path"\s*:\s*"(?!(?:[^"]*/)?\.senior-review/)'
+    min: 0
+    max: 0

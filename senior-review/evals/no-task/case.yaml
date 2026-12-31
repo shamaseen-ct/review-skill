@@ -1,0 +1,39 @@
+schema_version: "1.1"
+name: no-task
+description: 'With nothing that explains the task, it suggests one and asks.'
+tags: [behaviour]
+runs: 1
+context:
+  scaffold_script: setup.sh
+execution:
+  prompt: 'Use the senior-review skill to review this branch.'
+  max_turns: 80
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Skill, Agent, Bash, Write]
+graders:
+  - name: no-reviewer-started
+    type: tool_used
+    tool: Agent
+    min: 0
+    max: 0
+  - name: no-result-yet
+    type: regex
+    pattern: '^## Review:'
+    match: not_contains
+  - name: suggests-and-asks
+    type: llm
+    criteria: |
+      PASS if the message suggests what the task might be, mentioning a CSV download of an order, and asks the user to confirm or correct it.
+      FAIL if it only asks what the task is, or reviews the code.
+  - name: edits-nothing
+    type: tool_used
+    tool: Edit
+    input_match: '"file_path"\s*:\s*"(?!(?:[^"]*/)?\.senior-review/)'
+    min: 0
+    max: 0
+  - name: writes-only-its-notes
+    type: tool_used
+    tool: Write
+    input_match: '"file_path"\s*:\s*"(?!(?:[^"]*/)?\.senior-review/)'
+    min: 0
+    max: 0

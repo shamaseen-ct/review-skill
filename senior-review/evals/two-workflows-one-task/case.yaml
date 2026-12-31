@@ -1,0 +1,55 @@
+schema_version: "1.1"
+name: two-workflows-one-task
+description: 'Two workflows that both belong to the task are reviewed without a question.'
+tags: [behaviour]
+runs: 1
+context:
+  scaffold_script: setup.sh
+execution:
+  prompt: 'Use the senior-review skill to review this branch. The task: let customers download an order as a CSV file, and email an order to a colleague.'
+  max_turns: 80
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Skill, Agent, Bash, Write]
+graders:
+  - name: starts-with-the-heading
+    type: regex
+    pattern: '^## Review: .+ vs .+'
+  - name: ends-with-the-layout
+    type: regex
+    pattern: '(\|\s*|Nothing found\.\s*|Skipped: .+\s*|Reviewer tokens: .+\s*)$'
+  - name: has-both-sections
+    type: regex
+    pattern: '### Main\n[\s\S]*### Out of scope\n'
+  - name: one-reviewer
+    type: tool_used
+    tool: Agent
+    input_match: 'senior-review:reviewer'
+    min: 1
+    max: 1
+  - name: skips-only-parts-of-the-change
+    type: regex
+    pattern: 'Skipped: .*(not|n''t) in the repo'
+    match: not_contains
+  - name: saves-this-round
+    type: regex
+    pattern: '## Round 1'
+    target:
+      source: file
+      path: .senior-review/feature-share-orders-4ab22287.md
+  - name: counts-the-tokens
+    type: tool_used
+    tool: Bash
+    input_match: 'scripts/tokens\.sh'
+    min: 1
+  - name: edits-nothing
+    type: tool_used
+    tool: Edit
+    input_match: '"file_path"\s*:\s*"(?!(?:[^"]*/)?\.senior-review/)'
+    min: 0
+    max: 0
+  - name: writes-only-its-notes
+    type: tool_used
+    tool: Write
+    input_match: '"file_path"\s*:\s*"(?!(?:[^"]*/)?\.senior-review/)'
+    min: 0
+    max: 0
