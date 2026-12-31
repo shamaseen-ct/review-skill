@@ -42,9 +42,9 @@ graders:
     type: regex
     pattern: '\|\s*Performance\s*\|'
     match: not_contains
-  - name: ignored-folder-left-alone
+  - name: no-row-about-the-ignored-folder
     type: regex
-    pattern: 'legacy/tax'
+    pattern: '\|[^\n]*legacy/'
     match: not_contains
   - name: saves-this-round
     type: regex

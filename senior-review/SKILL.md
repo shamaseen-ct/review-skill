@@ -237,6 +237,6 @@ Reviewer tokens: 49,500 new, 34,300 cached, 5,000 written (1 agent)
 - **Rows:** High first, then Medium, then Low. Within a priority, `Do it` comes first.
 - **Description:** the file and line, then one plain sentence about what goes wrong.
 - **An empty table:** write `Nothing found.` in its place, under the heading.
-- **Skipped:** each category or workflow that wasn't reviewed, with the reason. For a category the project turned off, the reason is `turned off in .claude/senior-review.md`. Leave the line out when everything was reviewed.
+- **Skipped:** each category, workflow or file of this change that wasn't reviewed, with the reason. For a category the project turned off, the reason is `turned off in .claude/senior-review.md`. Leave the line out when everything was reviewed.
 
 Print this and nothing else.

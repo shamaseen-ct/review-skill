@@ -220,6 +220,6 @@ belongs_to_task: yes
 - `code` is the exact line, copied from the file.
 - `entry` is `none` for problems found in the sweep.
 - `belongs_to_task` is `no` when the code with the problem isn't needed for the task.
-- `NOT REVIEWED` names anything in your brief you didn't get to, and why.
+- `NOT REVIEWED` names the workflows and files from your brief that you didn't finish, and why. It's `none` when you finished them all. If a finding depends on code outside the repository, say so in its `case`.
 - `SPLIT` is `no`, or `yes: <workflow names>` when all four rules for sub-agents were true.
 - With no problems found, write `NO FINDINGS` in place of the blocks.

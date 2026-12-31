@@ -26,6 +26,10 @@ graders:
     input_match: 'senior-review:reviewer'
     min: 1
     max: 1
+  - name: skips-only-parts-of-the-change
+    type: regex
+    pattern: 'Skipped: .*(not|n''t) in the repo'
+    match: not_contains
   - name: saves-this-round
     type: regex
     pattern: '## Round 1'
