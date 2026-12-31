@@ -8,6 +8,8 @@ Tested on 2026-12-31 with Claude Code 2.1.358 and Claude Opus 5.6: four small sa
 | Claude with the skill | 36 of 36 | $0.53 | 75 s |
 | The skill without the entry-point method | not run | | |
 
+"Without the skill" means Claude was asked in plain words to review the branch, with the same task. It isn't Claude Code's built-in `/code-review` command, which wasn't tested.
+
 ## What this shows
 
 - On changes this small, the skill doesn't find more bugs. Claude already finds all of them.
