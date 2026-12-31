@@ -1,0 +1,10 @@
+{
+  "name": "senior-review",
+  "version": "0.1.0",
+  "description": "Finds what matters in a code change, and keeps the task from growing.",
+  "author": {
+    "name": "shamaseen"
+  },
+  "repository": "https://github.com/shamaseen-ct/senior-review",
+  "license": "MIT"
+}

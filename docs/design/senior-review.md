@@ -96,6 +96,18 @@ In a project, the folder lives at `.claude/skills/senior-review/` and is committ
 - `review` can't be the command name: Claude Code already uses `/review` as another name for its built-in `/code-review`.
 - The version is stated in one place only, and the other files are generated from it or checked against it at release. **(call)**
 
+## Confirmed
+
+Tested on 2026-12-31 with Claude Code 2.1.358, in a new project with the folder at `.claude/skills/senior-review/`:
+
+1. `/senior-review` runs under its short name.
+2. `${CLAUDE_SKILL_DIR}` and `${CLAUDE_SESSION_ID}` are filled in, and both scripts run from the skill.
+3. The notes file can be written. **Not confirmed:** whether this and the scripts run without a permission prompt in the default mode, because the test ran in auto mode.
+4. The agent type is `senior-review:reviewer`, and it can start another agent of the same type.
+5. Both agents have logs. A sub-agent's `.meta.json` names its parent in `parentAgentId`; the main agent's has no such field.
+
+The main agent runs in the background, so the main thread gets its findings in a later turn, followed by a separate "finished" notice. The skill has to print the result once and add nothing after that notice.
+
 ## How a review runs
 
 ### 1. Find the change
