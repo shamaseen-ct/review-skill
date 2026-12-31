@@ -203,7 +203,7 @@ unrelated-workflows: Customer page redesign = skip
 
 ## 8. Show the result
 
-Get the last line of the result from this, with the ID of every agent you started. If it prints nothing, leave that line out:
+Before you write the result, always run this, with the ID of every agent you started. What it prints is the last line of the result. If it prints nothing, leave that line out:
 
 ```
 "${CLAUDE_SKILL_DIR}/scripts/tokens.sh" ${CLAUDE_SESSION_ID} <agent IDs>
