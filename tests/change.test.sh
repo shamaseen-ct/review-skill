@@ -104,6 +104,81 @@ rename() {
   assert_has "$OUT" "1${tab}1${tab}R${tab}old.txt -> new.txt"
 }
 
+# The same file, moved without telling git, isn't 300 new lines.
+rename_not_staged() {
+  new_repo
+  lines 300 > "old name.txt"
+  lines 40 other > gone.txt
+  commit_all "Add old"
+  git switch -q -c feature
+  lines 300 | sed '150s/.*/changed/' > "new name.txt"
+  rm "old name.txt" gone.txt
+  lines 5 fresh > fresh.txt
+  before=$(git status --porcelain; cksum .git/index; find .git/objects -type f | sort)
+  change
+  assert_has "$OUT" "FILES 3"
+  assert_has "$OUT" "ADDED 6"
+  assert_has "$OUT" "1${tab}1${tab}NEW${tab}old name.txt -> new name.txt"
+  assert_has "$OUT" "5${tab}0${tab}NEW${tab}fresh.txt"
+  assert_has "$OUT" "0${tab}40${tab}D${tab}gone.txt"
+  assert_eq "$(git status --porcelain; cksum .git/index; find .git/objects -type f | sort)" "$before"
+}
+
+rename_not_staged_read_only() {
+  new_repo
+  lines 30 > old.txt
+  commit_all "Add old"
+  git switch -q -c feature
+  mv old.txt new.txt
+  OUT=$(TMPDIR=/no/such/folder "$TEST_SH" "$SKILL/scripts/change.sh" 2>&1)
+  assert_has "$OUT" "30${tab}0${tab}NEW${tab}new.txt"
+  assert_has "$OUT" "0${tab}30${tab}D${tab}old.txt"
+}
+
+# A folder called vendor or dist is only generated where a package manager or a
+# build puts it. Anywhere else it's somebody's code.
+keeps_handwritten_folders() {
+  new_repo
+  git switch -q -c feature
+  mkdir -p app/vendor src/dist packages/ui/dist tools/vendor dist public/vendor/x lib/node_modules/y
+  echo '{}' > packages/ui/package.json
+  echo 'module x' > tools/go.mod
+  lines 2 > app/vendor/orders.txt
+  lines 3 > src/dist/plan.txt
+  for file in packages/ui/dist/a.txt tools/vendor/b.txt dist/c.txt public/vendor/x/d.txt lib/node_modules/y/e.txt; do
+    lines 50 > $file
+  done
+  commit_all "Add folders"
+  change
+  assert_has "$OUT" "FILES 4"
+  assert_has "$OUT" "ADDED 7"
+  assert_has "$OUT" "2${tab}0${tab}A${tab}app/vendor/orders.txt"
+  assert_has "$OUT" "3${tab}0${tab}A${tab}src/dist/plan.txt"
+  assert_eq "$(printf '%s\n' "$OUT" | grep -c "${tab}SKIP${tab}")" 5
+}
+
+# Your own copy of the base is often behind. The change merges into the remote one.
+base_argument_prefers_remote() {
+  new_repo develop
+  git clone -q . "$TEST_TMP/$TEST_N/clone"
+  lines 50 > merged.txt
+  commit_all "Merged by somebody else"
+  cd "$TEST_TMP/$TEST_N/clone" || return
+  git fetch -q
+  git switch -q -c feature origin/develop
+  echo more >> start.txt
+  commit_all "Mine"
+  change develop
+  assert_has "$OUT" "BASE origin/develop"
+  assert_has "$OUT" "ADDED 1"
+  change HEAD~1
+  assert_has "$OUT" "BASE HEAD~1"
+  change HEAD
+  assert_eq "$OUT" EMPTY
+  change origin/develop
+  assert_has "$OUT" "BASE origin/develop"
+}
+
 binary_and_deleted() {
   new_repo
   lines 4 > gone.txt
@@ -284,6 +359,18 @@ init_notes_ignored() {
   assert_eq "$(git status --porcelain)" ""
 }
 
+# Round 2 has to find the notes of round 1, wherever Claude is.
+init_notes_from_a_subfolder() {
+  new_repo
+  git switch -q -c feature
+  mkdir -p src/deep
+  cd src/deep || return
+  change --init-notes
+  cd ../..
+  if [ -f .senior-review/.gitignore ]; then pass; else fail "the notes folder isn't in the root"; fi
+  if [ -e src/deep/.senior-review ]; then fail "there's a notes folder in the subfolder"; else pass; fi
+}
+
 nothing_changed() {
   new_repo
   git switch -q -c feature
@@ -314,7 +401,8 @@ read_only_shell() {
 }
 
 for test in branch_diff includes_uncommitted_and_new ignores_placeholders skips_generated \
-  ignore_argument rename binary_and_deleted default_branch_master remote_default_branch \
+  ignore_argument rename rename_not_staged rename_not_staged_read_only \
+  keeps_handwritten_folders base_argument_prefers_remote init_notes_from_a_subfolder binary_and_deleted default_branch_master remote_default_branch \
   pull_request_target pull_request_number pr_without_gh no_base_found no_shared_history \
   merge_conflict outside_git base_argument notes_name_unique notes_none_on_default \
   notes_none_when_detached init_notes_ignored nothing_changed read_only_shell; do

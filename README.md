@@ -68,7 +68,7 @@ When asked to review code, use the senior-review skill.
 
 ## Update
 
-`update.sh` gets the latest release and replaces the skill's folder. Look at the changes and commit them like any other update. It never makes the command that calls it fail, and it does nothing when the `CI` variable is set.
+`update.sh` gets the latest release and replaces the skill's folder. Look at the changes and commit them like any other update. It never makes the command that calls it fail, and it does nothing in CI or in a production install (`CI` or `NODE_ENV=production` is set, `npm install --omit=dev`, `composer --no-dev`).
 
 **Composer.** This updates the skill on every `composer update`:
 

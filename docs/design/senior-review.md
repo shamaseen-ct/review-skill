@@ -199,7 +199,7 @@ This is a progress message, not part of the result.
 
 This grouping is a first look, used to check the change against the task. It doesn't decide how many agents run.
 
-Generated files, lock files and vendored code don't count towards the size and aren't reviewed line by line. **(call)** The limits here and in step 5 are starting values, kept in one place so they're easy to change.
+Generated files, lock files and vendored code don't count towards the size and aren't reviewed line by line. A `vendor/` or `dist/` folder counts as generated at the top, under `public/`, or next to a `package.json`, `composer.json` or `go.mod`. Elsewhere it can be code, so it's reviewed. **(call)** The limits here and in step 5 are starting values, kept in one place so they're easy to change.
 
 ### 5. Review
 
@@ -439,7 +439,7 @@ Anything else: run `sh .claude/skills/senior-review/update.sh` directly, or from
 - Install the latest release, not whatever is on the main branch. **(call)**
 - Download everything before replacing anything, so a failed download leaves the current version working.
 - `update.sh` never makes the command that called it fail. If it can't update, it prints one line and exits normally.
-- `update.sh` does nothing in CI.
+- `update.sh` does nothing in CI or in a production install.
 - When there's nothing new, change nothing, so `git status` stays clean. **(call)**
 - Edits made to the folder inside a project are overwritten by an update. The README says so, and points to `.claude/senior-review.md` and `CLAUDE.md` for project-specific rules. **(call)**
 - Print the old and new version after a change, with a reminder to review and commit it. **(call)**

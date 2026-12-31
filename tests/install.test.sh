@@ -1,6 +1,6 @@
 #!/bin/sh
 . "$(dirname "$0")/lib.sh"
-unset CI
+unset CI NODE_ENV npm_config_omit npm_config_production COMPOSER_DEV_MODE
 
 DEST=.claude/skills/senior-review
 NOWHERE="file://$TEST_TMP/no-such-file.tar.gz"
@@ -146,6 +146,18 @@ ci() {
   assert_eq "$OUT" ""
 }
 
+# A deploy should use the version that's committed too.
+production_install() {
+  project
+  newer=$(release 1.1.0)
+  for setting in NODE_ENV=production npm_config_omit=dev npm_config_production=true COMPOSER_DEV_MODE=0; do
+    OUT=$(env "$setting" SENIOR_REVIEW_URL="$newer" "$TEST_SH" $DEST/update.sh 2>&1)
+    CODE=$?
+    unchanged
+    assert_eq "$OUT" ""
+  done
+}
+
 nothing_else_touched() {
   project
   mkdir -p .claude/skills/other
@@ -249,6 +261,17 @@ npm_update() {
   assert_eq "$(cat $DEST/VERSION)" 1.1.0
 }
 
+npm_postinstall() {
+  command -v npm > /dev/null || { echo "skipped npm_postinstall: no npm"; return; }
+  project
+  npm_scripts
+  newer=$(release 1.1.0)
+  SENIOR_REVIEW_URL="$newer" npm install --omit=dev > ../npm.log 2>&1
+  assert_eq "$(cat $DEST/VERSION)" 1.0.0
+  SENIOR_REVIEW_URL="$newer" npm install > ../npm.log 2>&1
+  assert_eq "$(cat $DEST/VERSION)" 1.1.0
+}
+
 npm_postinstall_without_folder() {
   command -v npm > /dev/null || { echo "skipped npm_postinstall_without_folder: no npm"; return; }
   npm_scripts
@@ -257,10 +280,10 @@ npm_postinstall_without_folder() {
 }
 
 for test in fresh_install install_from_clone install_failure built_release_installs update_to_newer \
-  removes_old_files same_version offline not_our_archive some_other_archive truncated_archive ci \
+  removes_old_files same_version offline not_our_archive some_other_archive truncated_archive ci production_install \
   nothing_else_touched works_from_another_folder folder_cannot_be_replaced \
   source_folder_is_left_alone composer_update composer_install_no_dev \
-  npm_update npm_postinstall_without_folder; do
+  npm_update npm_postinstall npm_postinstall_without_folder; do
   t $test
 done
 finish

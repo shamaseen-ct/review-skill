@@ -58,8 +58,10 @@ replace() {
 }
 
 update() {
-  # A build should use the version that's committed.
-  [ -z "$CI" ] || return 0
+  # A build or a deploy should use the version that's committed.
+  [ -z "$CI" ] && [ "$NODE_ENV" != production ] && [ "$COMPOSER_DEV_MODE" != 0 ] &&
+    [ "$npm_config_production" != true ] || return 0
+  case $npm_config_omit in *dev*) return 0 ;; esac
 
   here=$(cd "$(dirname "$0")" && pwd -P) || return 0
   current=$(cat "$here/VERSION" 2> /dev/null)

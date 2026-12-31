@@ -42,6 +42,19 @@ skill_shows_both_tables() {
   assert_eq "$(count "$SKILL/SKILL.md" '### Out of scope')" 1
 }
 
+# A pull request can be reviewed from another branch, so neither its text nor its
+# code is what the current folder has.
+skill_reads_the_right_pull_request() {
+  text=$(cat "$SKILL/SKILL.md")
+  assert_match "$text" 'gh pr view <number> --json title,body'
+  assert_match "$text" 'git show <HEAD>:<path>'
+}
+
+# The agent's findings and its "finished" notice are two messages.
+skill_prints_once() {
+  assert_match "$(cat "$SKILL/SKILL.md")" 'notice.*has finished'
+}
+
 # The skill writes the brief and reads the findings, so both files must use
 # the same words.
 brief_and_findings_match() {
@@ -71,7 +84,7 @@ versions_match() {
 
 for test in reviewer_has_every_category reviewer_cannot_edit \
   no_framework_is_named skill_stays_short limits_are_stated_once skill_shows_both_tables \
-  brief_and_findings_match \
+  brief_and_findings_match skill_reads_the_right_pull_request skill_prints_once \
   readme_shows_the_tested_lines versions_match; do
   t $test
 done

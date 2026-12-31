@@ -4,10 +4,11 @@
 #   change.sh [--ignore <path>]... [<base-branch> | <pull-request-number>]
 #   change.sh --init-notes
 #
-# Never switches branches and never edits project files. Writes nothing at all
-# without --init-notes, so it also works in a sandbox with a read-only shell.
+# Never switches branches and never edits project files. It doesn't need to write
+# anything without --init-notes, so it also works with a read-only shell.
 
 NOTES_DIR=.senior-review
+tab=$(printf '\t')
 
 die() {
   printf 'ERROR %s\n' "$1"
@@ -31,8 +32,9 @@ default_branch() {
 }
 
 # Prefer the remote copy of a branch: it's what the change will merge into.
+# Anything that isn't a branch name, such as HEAD~3, is used as it is.
 remote_or_local() {
-  if commit_exists "refs/remotes/origin/$1"; then
+  if [ "$1" != HEAD ] && quiet_git show-ref --verify -q "refs/remotes/origin/$1"; then
     printf 'origin/%s\n' "$1"
   elif commit_exists "$1"; then
     printf '%s\n' "$1"
@@ -55,38 +57,79 @@ branch_notes() {
   fi
 }
 
-# Status and size of every tracked file that changed. Both git commands list
-# the files in the same order, so their lines can be joined.
+# tracked_changes [new files]: status and size of every tracked file that
+# changed. Both git commands list the files in the same order, so their lines can
+# be joined. The new files are the ones that only a temporary index knows.
 tracked_changes() {
   {
+    printf '%s\n' "$1"
+    echo --
     # shellcheck disable=SC2086
     quiet_git diff -M --numstat $range
     echo --
     # shellcheck disable=SC2086
     quiet_git diff -M --name-status $range
   } | awk -F '\t' -v OFS='\t' '
-    $0 == "--" { joining = 1; next }
-    !joining { sizes[++files] = $1 FS $2; next }
+    $0 == "--" { part++; next }
+    !part { untracked[$0] = 1; next }
+    part == 1 { sizes[++files] = $1 FS $2; next }
     {
       split(sizes[++file], size, FS)
       added = size[1] == "-" ? 0 : size[1]
       removed = size[2] == "-" ? 0 : size[2]
       renamed = $1 ~ /^[RC]/
       path = renamed ? $3 : $2
-      print added, removed, substr($1, 1, 1), path, renamed ? $2 " -> " $3 : path
+      status = path in untracked ? "NEW" : substr($1, 1, 1)
+      print added, removed, status, path, renamed ? $2 " -> " $3 : path
     }'
 }
 
 # New files git doesn't track yet. Empty files and special files are left out:
 # tools such as sandboxes leave them behind as placeholders.
-untracked_changes() {
+untracked_files() {
   quiet_git ls-files --others --exclude-standard | while IFS= read -r file; do
-    if [ -f "$file" ] && [ -s "$file" ]; then
-      added=$(git diff --no-index --numstat -- /dev/null "$file" 2>/dev/null | cut -f1)
-      [ "$added" = - ] && added=0
-      printf '%s\t0\tNEW\t%s\t%s\n' "${added:-0}" "$file" "$file"
-    fi
+    if [ -f "$file" ] && [ -s "$file" ]; then printf '%s\n' "$file"; fi
   done
+}
+
+# untracked_changes <files>
+untracked_changes() {
+  printf '%s\n' "$1" | while IFS= read -r file; do
+    added=$(git diff --no-index --numstat -- /dev/null "$file" 2>/dev/null | cut -f1)
+    [ "$added" = - ] && added=0
+    printf '%s\t0\tNEW\t%s\t%s\n' "${added:-0}" "$file" "$file"
+  done
+}
+
+# A file that was moved without telling git looks like one deleted file and one
+# new file. Git can match them in a copy of its index that has the new files too.
+# Fails if there's nowhere to put the copy.
+changes_with_moves() {
+  tmp=$(mktemp -d 2>/dev/null) || return 1
+  trap 'rm -rf "$tmp"' EXIT
+  empty=$(git hash-object --stdin </dev/null)
+  cp "$(git rev-parse --git-path index)" "$tmp/index" 2>/dev/null &&
+    printf '%s\n' "$1" | sed "s/^/100644 $empty$tab/" |
+    GIT_INDEX_FILE="$tmp/index" quiet_git update-index --index-info || return 1
+  GIT_INDEX_FILE="$tmp/index"
+  export GIT_INDEX_FILE
+  tracked_changes "$1"
+}
+
+# Runs in a subshell, so nothing it sets or cleans up reaches the rest.
+all_changes() {
+  untracked=
+  [ -n "$head" ] || untracked=$(untracked_files)
+  if [ -z "$untracked" ]; then
+    tracked_changes
+    return
+  fi
+  # shellcheck disable=SC2086
+  if [ -n "$(quiet_git diff --name-only --diff-filter=D $range)" ]; then
+    moved=$(changes_with_moves "$untracked") && printf '%s\n' "$moved" && return
+  fi
+  tracked_changes
+  untracked_changes "$untracked"
 }
 
 # mark_skipped <changes>: marks files nobody reviews line by line, and drops the
@@ -99,13 +142,30 @@ mark_skipped() {
     printf '%s\n' "$1"
   } | IGNORED=$ignored awk -F '\t' -v OFS='\t' '
     BEGIN { count = split(ENVIRON["IGNORED"], ignored, "\n") }
+    # A vendor or dist folder is only generated where a tool puts it: at the
+    # top, or next to the file that sets up the package. Elsewhere it can be code.
+    function has_file(path, line, found) {
+      found = (getline line < path) >= 0
+      close(path)
+      return found
+    }
+    function generated_folder(path, at, from, parent) {
+      if (path ~ /^(public\/)?(vendor|dist|build)\//) return 1
+      while (match(substr(path, from + 1), /\/(vendor|dist)\//)) {
+        at = from + RSTART
+        parent = substr(path, 1, at)
+        if (has_file(parent "package.json") || has_file(parent "composer.json") || has_file(parent "go.mod")) return 1
+        from = at
+      }
+      return 0
+    }
     function skipped(path, i, name) {
       if (path in skip) return 1
       for (i = 1; i <= count; i++) {
         if (ignored[i] != "" && (path == ignored[i] || index(path, ignored[i] "/") == 1)) return 1
       }
-      if (path ~ /(^|\/)(vendor|node_modules|dist)\//) return 1
-      if (path ~ /^build\// || path ~ /(^|\/)\.claude\/skills\/senior-review\//) return 1
+      if (generated_folder(path) || path ~ /(^|\/)node_modules\//) return 1
+      if (path ~ /(^|\/)\.claude\/skills\/senior-review\//) return 1
       name = path
       sub(/.*\//, "", name)
       if (name ~ /\.lock$/ || name ~ /\.min\.[^.]+$/ || name ~ /\.map$/) return 1
@@ -146,6 +206,9 @@ main() {
   branch=$(quiet_git symbolic-ref --short -q HEAD) || branch=detached
   default=$(default_branch)
 
+  # Paths from git are relative to the root, and the notes belong there too.
+  cd "$root" || die "Couldn't open $root."
+
   if [ -n "$init_notes" ]; then
     { mkdir -p "$NOTES_DIR" && echo '*' > "$NOTES_DIR/.gitignore"; } 2>/dev/null ||
       die "Couldn't write to $NOTES_DIR."
@@ -153,8 +216,6 @@ main() {
     return
   fi
 
-  # Paths from git are relative to the root, so work from there.
-  cd "$root" || die "Couldn't open $root."
   [ -z "$(quiet_git ls-files --unmerged)" ] ||
     die "This branch has a merge conflict. Resolve it, then review again."
 
@@ -173,8 +234,7 @@ main() {
         die "Couldn't tell which branch this merges into. Name the base branch, for example: /senior-review develop"
       ;;
     *[!0-9]*)
-      base=$target
-      commit_exists "$base" || base=$(remote_or_local "$target")
+      base=$(remote_or_local "$target")
       [ -n "$base" ] || die "There is no branch called $target."
       ;;
     *)
@@ -203,10 +263,7 @@ main() {
   merge_base=$(quiet_git rev-parse --short "$merge_base")
   range="$merge_base${head:+ $head}"
 
-  all=$(
-    tracked_changes
-    [ -n "$head" ] || untracked_changes
-  )
+  all=$(all_changes)
   if [ -z "$all" ]; then
     echo EMPTY
     return
